@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House Party Game Hub</title>
+<style>
+:root{--bg:#0d0b16;--card:#1a1730;--line:#342f5a;--text:#f7f5ff;--dim:#b4aed6;--a:#4cc9f0;--b:#ff6b9d;--go:#3ddc84;--warn:#ffd166;--bad:#ff5a5f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:clamp(16px,1.5vw,24px);line-height:1.4;min-height:100vh}
+header{display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:.7rem 1rem;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .brand{font-weight:800;margin-right:auto}
+main{max-width:1200px;margin:0 auto;padding:1.2rem 1rem 3rem;text-align:center}
+h1{font-size:2.2em;line-height:1.15;margin-bottom:.6rem}
+h2{font-size:1.5em;margin-bottom:.5rem}
+.dim{color:var(--dim)}
+button{font:inherit;font-weight:700;color:var(--text);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.6em 1.1em;cursor:pointer}
+button:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--warn);border-color:var(--warn);color:#1b1400}
+button.go{background:var(--go);border-color:var(--go);color:#00230f}
+button.bad{background:var(--bad);border-color:var(--bad);color:#2b0002}
+button.big{font-size:1.5em;padding:.7em 1.6em}
+button.sel{border-color:var(--warn);background:#4a3d10}
+button.off{opacity:.5}
+input,select{font:inherit;color:var(--text);background:#0f0d1e;border:2px solid var(--line);border-radius:12px;padding:.55em .8em;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;align-items:center;margin:1rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1rem 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:1.2rem}
+.game{font-size:1.1em;padding:1.6rem;text-align:left}
+.game b{display:block;font-size:1.4em}
+.game span{color:var(--dim);font-weight:400}
+.prompt{font-size:clamp(2rem,5.5vw,5rem);font-weight:800;line-height:1.15;margin:1.2rem auto;max-width:20ch;overflow-wrap:anywhere}
+.count{font-size:clamp(6rem,22vw,16rem);font-weight:900;color:var(--warn);line-height:1}
+.timer{font-size:clamp(4rem,13vw,10rem);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.timer.low{color:var(--bad)}
+.chip{display:inline-flex;gap:.5em;align-items:center;border:2px solid var(--line);border-radius:999px;padding:.25em .5em .25em .9em;background:var(--card)}
+.chip button{border:0;padding:0 .4em;background:none}
+.A{color:var(--a)}.B{color:var(--b)}
+.teamcard.A{border-color:var(--a)}.teamcard.B{border-color:var(--b)}
+table{width:100%;border-collapse:collapse;font-size:1.1em}
+td{padding:.35em .5em;border-bottom:1px solid var(--line);text-align:left}
+td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.score{font-size:4em;font-weight:900;line-height:1}
+.nums button{font-size:4rem;min-width:2.4em}
+.note{color:var(--warn);font-size:.9em;margin:.6rem 0}
+
+body{background:radial-gradient(1200px 600px at 50% -10%,#2a2152 0,var(--bg) 70%) fixed var(--bg)}
+body[data-side=A]{background:radial-gradient(1200px 700px at 50% -10%,#0f4356 0,var(--bg) 70%) fixed var(--bg)}
+body[data-side=B]{background:radial-gradient(1200px 700px at 50% -10%,#561a35 0,var(--bg) 70%) fixed var(--bg)}
+header{position:sticky;top:0;z-index:5;background:rgba(13,11,22,.92);padding:.45rem 1rem;font-size:.85em}
+header button{min-height:44px;border-radius:999px}
+button{min-height:52px;transition:transform .08s,border-color .15s,filter .15s;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover:not(:disabled){filter:brightness(1.12)}
+button:active:not(:disabled){transform:scale(.96)}
+button.big{min-width:8em;border-radius:20px}
+button.primary,button.go,button.bad{box-shadow:0 6px 0 rgba(0,0,0,.35)}
+[data-c]::before{content:"○ "}[data-c].sel::before{content:"✓ "}
+main>*{animation:in .25s ease-out both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.count{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes drain{to{width:0}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.timer.low{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.bar{height:16px;max-width:760px;margin:.7rem auto;background:#ffffff1a;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--go);transition:width .1s linear}
+.bar.low i{background:var(--bad)}
+.timer{font-size:clamp(4rem,min(13vw,19vh),10rem)}
+.slip{background:#f7f5ff;color:#140f2b;border-radius:28px;max-width:900px;min-height:22vh;margin:1rem auto;padding:1rem;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 40px #0008}
+.slip .prompt{margin:0}
+.actions{display:grid;grid-template-columns:1fr 1.6fr;gap:1rem;max-width:900px;margin:1rem auto}
+.actions button{font-size:1.7em;min-height:88px}
+.steps{display:flex;gap:.6rem;justify-content:center;margin-bottom:1rem;flex-wrap:wrap}
+.steps span{padding:.2em .9em;border-radius:99px;border:2px solid var(--line);color:var(--dim)}
+.steps span.now{border-color:var(--warn);color:var(--warn);font-weight:800}
+.game{position:relative;border-left-width:8px;min-height:150px}
+.game[data-g=mlt]{border-left-color:var(--warn)}.game[data-g=fish]{border-left-color:var(--a)}
+.game[data-g=pic]{border-left-color:var(--go)}.game[data-g=ttl]{border-left-color:var(--b)}
+.game small{display:block;margin-top:.6rem;color:var(--dim);font-weight:400}
+.strip{display:inline-flex;gap:1.5rem;align-items:center;border:2px solid var(--line);border-radius:99px;padding:.3em 1.4em;font-weight:800;font-size:1.2em}
+.lead{border-color:var(--warn)!important;box-shadow:0 0 30px #ffd16644}
+dialog{margin:auto;background:var(--card);color:var(--text);border:2px solid var(--warn);border-radius:22px;padding:1.6rem;max-width:min(520px,92vw);text-align:center}
+dialog::backdrop{background:#000c}
+.confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:9;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(max-width:700px){header .lbl{display:none}header .brand{width:100%}.actions button{font-size:1.3em}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.manual{max-width:820px;margin:1rem auto;text-align:left}
+.manual h2{color:var(--warn);font-size:1.1em;margin:1rem 0 .3rem}
+.manual h2:first-child{margin-top:0}
+.manual ol,.manual ul{padding-left:1.4em}.manual li{margin:.35em 0}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">🎉 House Party Game Hub</span>
+  <button id="bHome">🎮 <span class="lbl">Games</span></button>
+  <button id="bScores">🏆 <span class="lbl">Scores</span></button>
+  <button id="bSetup">👥 <span class="lbl">Players</span></button>
+  <button id="bSound" aria-label="Sound"></button>
+  <button id="bVoice" aria-label="Announcer voice"></button>
+  <button id="bFull" aria-label="Full screen">⛶ <span class="lbl">Full screen</span></button>
+</header>
+<main id="app" aria-live="polite"></main>
+<dialog id="leave"><h2>Leave this game?</h2><p class="dim">This game starts over next time. Points already scored are kept.</p>
+<div class="row"><button class="go big" id="stay">Keep playing</button><button id="go_leave">Leave game</button></div></dialog>
+<script>
+"use strict";
+const DATA = {"mlt": [{"name": "Funny & Relatable", "items": ["Fall asleep during a movie they insisted on watching", "Spend 20 minutes picking a restaurant and then order the exact same thing as last time", "Text \"on my way!\" while still in the shower", "Accidentally join a cult just because they were too polite to say no", "Get kicked out of a museum for touching something they shouldn't", "Survive a zombie apocalypse purely by luck", "Die first in a horror movie because they went to \"check out that noise\"", "Cry over a mildly emotional commercial", "Lose their phone while literally holding it in their hand", "Be late to their own wedding", "Forget someone's name five seconds after being introduced", "Argue with a GPS and still take the wrong turn", "Say \"let's keep in touch\" and vanish for eight months", "Get stuck in an elevator and immediately make a group chat about it", "Order food delivery from a place that's a two-minute walk away", "Bring Tupperware to a house party to pack leftovers", "Overthink a simple \"okay\" text for two hours", "Become a morning person for exactly three days and never stop talking about it", "Laugh at a completely serious moment just because it's too quiet", "Start a DIY project, lose interest halfway, and leave it there for a year"]}, {"name": "Spicy & Chaotic", "items": ["Accidentally send a screenshot to the exact person they were gossiping about", "Start an argument in a group chat and then mute notifications", "Get back together with an ex after \"just one coffee\"", "End up in a stranger's Instagram story at 3 AM", "Spend their entire vacation budget on the first two days", "Quit their job dramatically without a backup plan", "Get banned from a pub or restaurant", "Win a reality TV show by being the villain", "Marry someone they just met on a trip", "Have a secret second family or double life", "Stalk someone's social media so deep they accidentally like a photo from 2016", "Ghost someone and then randomly bump into them at a grocery store", "Spill a secret within ten minutes of promising not to tell anyone", "Start a fistfight over a board game", "Drunk-text their boss something weirdly philosophical", "Get kicked out of an all-you-can-eat buffet", "Fake an illness just to stay home and watch a show", "Go on a first date just for the free food", "Accidentally start a rumor that turns out to be true", "Get arrested for something completely harmless and embarrassing"]}, {"name": "Party, Travel & Wildcards", "items": ["Become a millionaire by accident", "Move to another country on a random Tuesday", "Forget their passport on the way to the airport", "Befriend a stray dog and try to sneak it into a hotel room", "Lose their wallet before the night even peaks", "Fall asleep sitting upright at a loud party", "Take the aux cord and completely kill the vibe—or save it", "Talk their way out of a speeding ticket", "Show up overdressed to a super casual hangout", "Get tricked by an obvious online scam", "Actually survive on a deserted island", "Win the lottery and still complain about traffic", "Try street food in a sketchy alley and regret nothing", "Become famous overnight for a dumb meme", "Forget where they parked their car in an empty lot", "Adopt five pets the second they have extra space", "Write a bestselling tell-all book about this exact friend group", "Fall for a pyramid scheme just for the \"networking\"", "Be the last one standing when the sun comes up", "Turn a 5-minute errand into a 4-hour side quest"]}], "words": [{"name": "Easy & Quick Sketches", "items": ["Toothbrush", "Pizza slice", "Umbrella", "Sunglasses", "Campfire", "Traffic light", "Hot air balloon", "Bicycle", "Snowman", "Alarm clock", "Coffee mug", "Cactus", "Headphones", "Anchor", "Lightning bolt", "Cupcake", "Telescope", "Kite", "Crown", "Paper airplane"]}, {"name": "Medium: Objects, Scenes & Concepts", "items": ["Wi-Fi buffering", "Parallel parking", "Fitted bedsheet", "Selfie stick", "Roomba stuck in a corner", "Bubble wrap", "Roller coaster", "Karaoke night", "GPS recalculating", "Airport security", "Bad haircut", "Dead phone battery", "Mosquito in the dark", "Hanging laundry in the rain", "Malfunctioning toaster", "Time travel", "First date", "Working from home", "Hangover", "Online shopping"]}, {"name": "Funny & Hard Actions / Pop Culture", "items": ["Stepping on a piece of Lego", "Pretending to work when the boss walks by", "Trying to open a jar that's stuck", "Eating something way too spicy", "Sneaking out of a boring party", "Catching a bus in flip-flops", "Explaining crypto to your parents", "Wet dog shaking off water", "Awkward hug", "Silent fart in an elevator", "Spider-Man pointing at himself", "Gordon Ramsay yelling", "Darth Vader breathing heavily", "Shah Rukh Khan's open-arms pose", "Godzilla attacking a city", "Mario jumping on a mushroom", "Sherlock Holmes with a magnifying glass", "Dramatic slow-motion Bollywood wind machine", "Batman with a sore throat", "Arguing with a customer service bot"]}]};
+
+/* ---------- state ---------- */
+const KEY = "partyhub.v1";
+const fresh = () => ({players:[], mode:"teams", sound:true, voice:true, teamScore:{A:0,B:0}, custom:[]});
+let S = fresh();
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+/* ---------- helpers ---------- */
+const app = document.getElementById("app");
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const on = (sel, fn) => app.querySelectorAll(sel).forEach(el => el.onclick = () => fn(el));
+const team = t => S.players.filter(p => p.team === t);
+const tName = t => "Team " + t;
+const pname = p => `<span class="${S.mode==="teams"?p.team:""}">${esc(p.name)}</span>`;
+
+/* Every screen change bumps "run", which cancels pending timers and countdowns. */
+let run = 0, timers = [], keys = null, live = false, frozen = false, clockNow = null;
+function screen(html){
+  run++; timers.forEach(clearTimeout); timers = []; keys = null; clockNow = null; delete document.body.dataset.side;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  app.innerHTML = html; window.scrollTo(0,0);
+}
+const later = (fn, ms) => { const r = run; timers.push(setTimeout(() => { if (r !== run) return; if (frozen) later(fn, 100); else fn(); }, ms)); };
+
+/* ---------- audio ---------- */
+let ac = null;
+function audio(){
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+  if (ac && ac.state === "suspended") ac.resume();
+  return ac;
+}
+document.addEventListener("pointerdown", audio);
+function tone(freq, dur, type="sine", delay=0, vol=.25){
+  if (!S.sound || !audio()) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur);
+}
+const sfx = {
+  beep: () => tone(660,.18,"square",0,.15),
+  go: () => { tone(988,.5,"square",0,.2); tone(1319,.5,"square",0,.15); },
+  tick: () => tone(1200,.05,"triangle",0,.2),
+  ding: () => { tone(880,.12); tone(1175,.25,"sine",.09); },
+  skip: () => { tone(300,.15,"sawtooth",0,.12); },
+  buzz: () => { tone(130,.9,"sawtooth",0,.35); tone(138,.9,"square",0,.2); },
+  fanfare: () => [523,659,784,1047].forEach((f,i) => tone(f,.3,"triangle",i*.13))
+};
+/* Browsers do not report a voice's gender, so female voices are matched by name. */
+const FEMALE = /female|neerja|heera|veena|swara|kalpana|raveena|aditi|zira|hazel|susan|aria|jenny|sonia|libby|natasha|samantha|karen|moira|tessa|victoria|fiona|serena|kate|ava|allison|google us english/i;
+const englishVoices = () => (window.speechSynthesis?.getVoices() || []).filter(v => /^en/i.test(v.lang));
+function pickVoice(){
+  const all = englishVoices(), female = all.filter(v => FEMALE.test(v.name));
+  return all.find(v => v.name === S.voiceName) || female.find(v => /en[-_]IN/i.test(v.lang)) || female[0] || all[0] || null;
+}
+function voiceOptions(){
+  const el = $("voicePick"); if (!el) return;
+  const auto = !S.voiceName;
+  el.innerHTML = `<option value="">Automatic (female)</option>` + englishVoices().map(v => `<option value="${esc(v.name)}" ${!auto && v.name===S.voiceName?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+}
+window.speechSynthesis?.addEventListener?.("voiceschanged", voiceOptions);
+/* Speak text. Secret words are never passed in here. */
+function say(text){
+  if (!S.voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text), v = pickVoice(); u.rate = 1;
+  if (v) { u.voice = v; u.lang = v.lang; }
+  /* If the device has no voice we recognise as female, raise the pitch a little. */
+  u.pitch = v && (FEMALE.test(v.name) || v.name === S.voiceName) ? 1 : 1.3;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- shared timer and countdown ---------- */
+function countdown(finalWord, done){
+  const el = $("stage"), steps = ["3","2","1"]; let i = 0;
+  (function next(){
+    if (i < 3) { el.innerHTML = `<div class="count">${steps[i]}</div>`; sfx.beep(); say(steps[i]); i++; later(next, 1000); }
+    else { el.innerHTML = `<div class="count">${esc(finalWord)}</div>`; sfx.go(); say(finalWord); later(done, 1100); }
+  })();
+}
+/* Drives #clock and #pause. Uses wall-clock time so a background tab cannot slow it. */
+function startTimer(seconds, onEnd){
+  let left = seconds*1000, last = Date.now(), paused = false, shown = null;
+  const api = { left: () => Math.ceil(left/1000), paused: () => paused,
+    freeze: () => { const now = Date.now(); if (!paused) left -= now - last; last = now; },
+    thaw: () => { last = Date.now(); } };
+  clockNow = api;
+  $("clock").insertAdjacentHTML("afterend", '<div class="bar" id="bar"><i></i></div>');
+  (function loop(){
+    const now = Date.now(); if (!paused) left -= now - last; last = now;
+    const s = Math.max(0, Math.ceil(left/1000)), el = $("clock");
+    const bar = $("bar");
+    if (bar) { bar.firstChild.style.width = Math.max(0, left/(seconds*10)) + "%"; bar.classList.toggle("low", s <= 10); }
+    if (el && s !== shown) {
+      el.textContent = s; el.classList.toggle("low", s <= 10);
+      if (shown !== null && s > 0 && s <= 10) sfx.tick();
+      shown = s;
+    }
+    if (left <= 0) { sfx.buzz(); say("Time's up!"); onEnd(); return; }
+    later(loop, 100);
+  })();
+  const b = $("pause");
+  if (b) b.onclick = () => { paused = !paused; last = Date.now(); b.textContent = paused ? "▶ Resume" : "⏸ Pause"; };
+  return api;
+}
+
+function confetti(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i=0;i<80;i++){
+    const c = document.createElement("i"); c.className = "confetti";
+    c.style.cssText = `left:${Math.random()*100}vw;background:${["#4cc9f0","#ff6b9d","#ffd166","#3ddc84"][i%4]};animation-duration:${1.8+Math.random()*1.8}s;animation-delay:${Math.random()*.6}s`;
+    c.onanimationend = () => c.remove(); document.body.append(c);
+  }
+}
+const side = t => { if (S.mode === "teams" || t.force) document.body.dataset.side = t.team; };
+
+/* ---------- setup ---------- */
+function splitTeams(){
+  shuffle(S.players).forEach((p,i) => p.team = i%2 ? "B" : "A"); save();
+}
+function addPlayer(name){
+  name = name.trim().slice(0,24);
+  if (!name || S.players.some(p => p.name.toLowerCase() === name.toLowerCase())) return;
+  S.players.push({name, team: team("A").length <= team("B").length ? "A" : "B", score:0}); save();
+}
+function setup(){
+  live = false;
+  const teams = S.mode === "teams";
+  const chip = (p,i) => `<span class="chip">${pname(p)}${teams?`<button data-swap="${i}" title="Switch team" aria-label="Switch team for ${esc(p.name)}">⇄</button>`:""}<button data-del="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span>`;
+  screen(`<h1>Who's playing?</h1>
+  <form id="f" class="row"><input id="name" placeholder="Player name (or several, comma separated)" size="34" autocomplete="off"><button class="primary">Add</button></form>
+  <div class="row"><button data-mode="teams" class="${teams?"sel":""}">Team A vs Team B</button><button data-mode="solo" class="${teams?"":"sel"}">Individuals</button>
+  ${teams?`<button id="shuf">🔀 Shuffle teams</button>`:""}</div>
+  ${teams ? `<div class="grid">${["A","B"].map(t=>`<div class="card teamcard ${t}"><h2 class="${t}">${tName(t)}</h2><div class="row">${S.players.map((p,i)=>p.team===t?chip(p,i):"").join("")||'<span class="dim">No players yet</span>'}</div></div>`).join("")}</div>`
+          : `<div class="row">${S.players.map(chip).join("")||'<span class="dim">No players yet</span>'}</div><p class="dim">Fishbowl is a team game, so it still uses an A/B split.</p>`}
+  <div class="row"><button class="go big" id="start" ${S.players.length<2?"disabled":""}>Let's play →</button></div>
+  <p class="dim">${S.players.length<2?"Add at least 2 players. Team games need 4.":S.players.length+" players"}</p>
+  <div class="row"><label>Announcer <select id="voicePick"></select></label><button id="test">🔈 Test voice</button></div>`);
+  voiceOptions();
+  $("voicePick").onchange = e => { S.voiceName = e.target.value; save(); };
+  $("test").onclick = () => { if (!S.voice) { S.voice = true; save(); toggles(); } say("Welcome to the party! Let's play."); };
+  $("f").onsubmit = e => { e.preventDefault(); $("name").value.split(",").forEach(addPlayer); setup(); $("name").focus(); };
+  on("[data-del]", el => { S.players.splice(+el.dataset.del,1); save(); setup(); });
+  on("[data-swap]", el => { const p = S.players[+el.dataset.swap]; p.team = p.team==="A"?"B":"A"; save(); setup(); });
+  on("[data-mode]", el => { S.mode = el.dataset.mode; save(); setup(); });
+  if ($("shuf")) $("shuf").onclick = () => { splitTeams(); setup(); };
+  $("start").onclick = hub;
+}
+
+/* ---------- game manuals ---------- */
+const MANUAL = {
+  mlt: {title:"👉 Most Likely To", start:() => mltMenu(),
+    goal:"Decide who in the room fits each prompt best.",
+    steps:["The screen shows a prompt, such as who is most likely to be late.","Think quietly. Don't point yet.","The screen counts 3, 2, 1. On <b>POINT!</b> everyone points at one person at the same time.","Tap the name of the person with the most fingers. The next prompt comes up by itself."],
+    score:["The person picked gets 1 point.","For a tie, turn on Tie mode, tap each name, then Award points."],
+    tip:"Need more time to laugh it out? Tap Hold."},
+  fish: {title:"🐟 Fishbowl", start:() => fishSetup(),
+    goal:"Help your team guess as many slips as possible. The same slips come back in all three rounds.",
+    steps:["Before starting, pass the laptop around so people can secretly add inside jokes.","Teams take turns. The screen names the clue-giver, and only that person looks at the screen.","Their own team guesses. Tap <b>Got it</b> for a correct guess or <b>Skip</b> to try another slip.","When the time is up, the other team goes. A round ends when the bowl is empty.","<b>Round 1, Taboo:</b> describe it with any words except the ones on the slip.","<b>Round 2, Charades:</b> act it out, with no talking or sounds.","<b>Round 3, One-Word Password:</b> say one word only."],
+    score:["Each correct guess gives the team 1 point.","The team with the most points after round 3 wins.","If the bowl empties with 5 or more seconds left, the same person carries on into the next round."],
+    tip:"Pay attention in round 1. Remembering the slips wins rounds 2 and 3."},
+  pic: {title:"✏️ Pictionary", start:() => picMenu(),
+    goal:"Draw a secret word so others can guess it in 60 seconds.",
+    steps:["Get paper or a whiteboard and a pen.","The screen names the drawer. Everyone else looks away.","The drawer taps to reveal the word, then hides it and starts the timer.","Draw. No talking, no letters and no numbers.","Tap <b>Guessed it</b> as soon as someone says the word."],
+    score:["In team play, the drawing team gets 1 point for a correct guess. If time runs out, the other team can guess once to steal it.","With individuals, the guesser and the drawer each get 1 point."],
+    tip:"Forgot the word? Hold the peek button while others look away."},
+  ttl: {title:"🕵️ Two Truths and a Lie", start:() => ttlMenu(),
+    goal:"Fool your friends, or catch the one in the hot seat.",
+    steps:["The screen picks someone for the hot seat.","They think of two true statements and one false one about themselves.","They say all three out loud, numbered 1, 2 and 3.","Everyone asks questions for 30 seconds.","On <b>VOTE!</b> hold up 1, 2 or 3 fingers for the one you think is the lie.","The hot seat taps the number of the lie, then you tap everyone who was right."],
+    score:["Each correct guesser gets 1 point.","The hot seat gets 1 point for every person fooled."],
+    tip:"A good lie sounds boring. A good truth sounds impossible."}
+};
+function manual(id){
+  const m = MANUAL[id], list = (tag, items) => `<${tag}>${items.map(x=>`<li>${x}</li>`).join("")}</${tag}>`;
+  screen(`<h1>${m.title}</h1><div class="card manual"><h2>Goal</h2><p>${m.goal}</p><h2>How to play</h2>${list("ol", m.steps)}<h2>Scoring</h2>${list("ul", m.score)}<h2>Tip</h2><p>${m.tip}</p></div>
+  <div class="row"><button id="back">← Back</button><button class="go big" id="play">Got it, let's play</button></div>`);
+  $("back").onclick = hub; $("play").onclick = m.start;
+}
+
+/* ---------- hub and scoreboard ---------- */
+function hub(){
+  if (S.players.length < 2) return setup();
+  live = false;
+  const {A,B} = S.teamScore;
+  screen(`<h1>Pick a game</h1>${A||B?`<div class="strip"><span class="A">Team A ${A}</span><span class="B">Team B ${B}</span></div>`:""}<div class="grid">
+  <button class="card game" data-g="mlt"><b>👉 Most Likely To</b><span>3… 2… 1… point at someone</span><small>2+ players · quick warm-up</small></button>
+  <button class="card game" data-g="fish"><b>🐟 Fishbowl</b><span>Three rounds: Taboo, Charades, One Word</span><small>4+ players · the main event</small></button>
+  <button class="card game" data-g="pic"><b>✏️ Pictionary</b><span>Secret prompt, 60 seconds, draw</span><small>${S.mode==="teams"?"4+":"2+"} players · paper needed</small></button>
+  <button class="card game" data-g="ttl"><b>🕵️ Two Truths and a Lie</b><span>Hot seat, 30-second interrogation, vote</span><small>2+ players · get to know each other</small></button></div>`);
+  on("[data-g]", el => manual(el.dataset.g));
+}
+function scores(){
+  live = false;
+  const ranked = S.players.slice().sort((a,b) => b.score-a.score);
+  screen(`<h1>Scoreboard</h1>
+  <div class="grid">${["A","B"].map(t=>`<div class="card teamcard ${t} ${S.teamScore[t]>S.teamScore[t==="A"?"B":"A"]?"lead":""}"><h2 class="${t}">${S.teamScore[t]>S.teamScore[t==="A"?"B":"A"]?"👑 ":""}${tName(t)}</h2><div class="score">${S.teamScore[t]}</div><div class="dim">${team(t).map(p=>esc(p.name)).join(", ")||"—"}</div></div>`).join("")}</div>
+  <div class="card"><h2>Individual points</h2><table>${ranked.map(p=>`<tr><td>${p.score && p.score===ranked[0].score?"👑 ":""}${pname(p)}</td><td>${p.score}</td></tr>`).join("")}</table></div>
+  <p class="dim">Team points come from team games. Individual points come from Most Likely To, Two Truths and solo Pictionary.</p>
+  <div class="row"><button class="primary" id="back">Back to games</button><button id="reset">Reset all scores</button></div>`);
+  $("back").onclick = hub;
+  $("reset").onclick = () => { if (confirm("Reset every score to zero?")) { S.teamScore={A:0,B:0}; S.players.forEach(p=>p.score=0); save(); scores(); } };
+}
+/* Team games need two players on each side. */
+function needTeams(title){
+  if (team("A").length >= 2 && team("B").length >= 2) return false;
+  if (S.players.length >= 4) { splitTeams(); return false; }
+  screen(`<h1>${title}</h1><p>This one needs at least 4 players (2 per team).</p><div class="row"><button class="primary" id="add">Add players</button></div>`);
+  $("add").onclick = setup; return true;
+}
+
+/* ---------- Most Likely To ---------- */
+let M = null;
+function mltMenu(){
+  screen(`<h1>👉 Most Likely To</h1><p>Read the prompt. On <b>POINT!</b> everyone points at one person. Tap whoever got the most fingers.</p>
+  <div class="row">${DATA.mlt.map((c,i)=>`<button class="sel" data-c="${i}">${esc(c.name)}</button>`).join("")}</div>
+  <div class="row"><button class="go big" id="go">Start</button></div>`);
+  on("[data-c]", el => { el.classList.toggle("sel"); $("go").disabled = !app.querySelector("[data-c].sel"); });
+  $("go").onclick = () => {
+    const pool = [...app.querySelectorAll("[data-c].sel")].flatMap(el => DATA.mlt[+el.dataset.c].items);
+    M = {deck: shuffle(pool), i:0}; mltRound();
+  };
+}
+function mltRound(){
+  live = true;
+  if (M.i >= M.deck.length) { M.deck = shuffle(M.deck); M.i = 0; }
+  const q = M.deck[M.i];
+  screen(`<p class="dim">Prompt ${M.i+1} of ${M.deck.length}</p><h2>Who is most likely to…</h2><div class="prompt">${esc(q)}?</div>
+  <div id="stage"><p class="dim">Countdown starts in <b id="wait">6</b></p></div>
+  <div class="row" id="ctl"><button class="primary" id="now">Count down now</button><button id="hold">⏸ Hold</button><button id="next">Skip prompt</button></div>`);
+  say("Who is most likely to " + q);
+  let n = 6, held = false, started = false;
+  const begin = () => { if (started) return; started = true; $("ctl").innerHTML = ""; countdown("POINT!", () => mltVote(q)); };
+  const tick = () => { if (started) return; if (!held) { n--; if (n <= 0) return begin(); $("wait").textContent = n; } later(tick, 1000); };
+  later(tick, 1000);
+  $("now").onclick = begin;
+  $("hold").onclick = e => { held = !held; e.target.textContent = held ? "▶ Resume" : "⏸ Hold"; };
+  $("next").onclick = () => { M.i++; mltRound(); };
+}
+function mltVote(q){
+  screen(`<h2>Most likely to ${esc(q.charAt(0).toLowerCase()+q.slice(1))}?</h2><p class="dim">Tap the winner. For a tie, turn on tie mode.</p>
+  <div class="row">${S.players.map((p,i)=>`<button class="big" data-p="${i}">${pname(p)}</button>`).join("")}</div>
+  <div class="row"><button id="tie">Tie mode: off</button><button class="go" id="award" hidden>Award points</button><button id="none">Nobody / skip</button><button id="quit">End game</button></div>`);
+  let tie = false; const picked = new Set();
+  const finish = ids => { ids.forEach(i => S.players[i].score++); save(); if (ids.length) sfx.ding(); M.i++; mltFlash(ids); };
+  on("[data-p]", el => { const i = +el.dataset.p; if (!tie) return finish([i]); el.classList.toggle("sel"); picked.has(i) ? picked.delete(i) : picked.add(i); });
+  $("tie").onclick = e => { tie = !tie; e.target.textContent = "Tie mode: " + (tie?"on":"off"); $("award").hidden = !tie; if (!tie) { picked.clear(); app.querySelectorAll("[data-p]").forEach(b=>b.classList.remove("sel")); } };
+  $("award").onclick = () => finish([...picked]);
+  $("none").onclick = () => finish([]);
+  $("quit").onclick = scores;
+}
+function mltFlash(ids){
+  if (!ids.length) return mltRound();
+  const names = ids.map(i => S.players[i].name);
+  screen(`<div class="prompt">${ids.map(i=>pname(S.players[i])).join(" & ")}</div><h2>+1 point</h2><div class="bar"><i style="animation:drain 3s linear forwards"></i></div><div class="row"><button id="undo">Undo</button><button class="primary" id="nx">Next prompt</button></div>`);
+  say(names.join(" and ") + "!");
+  later(mltRound, 3000);
+  $("nx").onclick = mltRound;
+  $("undo").onclick = () => { ids.forEach(i => S.players[i].score--); save(); M.i--; mltVote(M.deck[M.i]); };
+}
+
+/* ---------- Fishbowl ---------- */
+const ROUNDS = [
+  {name:"Taboo", rule:"Describe it with any words EXCEPT the words on the slip (or parts of them)."},
+  {name:"Charades", rule:"Act it out. No talking, no sounds, no spelling in the air."},
+  {name:"One-Word Password", rule:"Say exactly ONE word. No gestures. Choose wisely."}
+];
+let F = null;
+function fishSetup(){
+  if (needTeams("🐟 Fishbowl")) return;
+  screen(`<h1>🐟 Fishbowl</h1><p>One bowl, three rounds. Remember the words!</p>
+  <div class="card"><h2>Secretly add inside jokes</h2><p class="dim">Pass the laptop around. Entries are hidden as you type and never shown until play.</p>
+  <form id="f" class="row"><input id="slip" type="password" placeholder="Type a secret slip" size="30" autocomplete="off"><button type="button" id="peek">Show</button><button class="primary">Drop in the bowl</button></form>
+  <p><b>${S.custom.length}</b> custom slips in the bowl ${S.custom.length?'<button id="clear">Empty them</button>':""}</p></div>
+  <div class="row"><label>Built-in words <select id="n">${[0,10,20,30,40,60].map(n=>`<option ${n===30?"selected":""}>${n}</option>`).join("")}</select></label>
+  <label>Turn length <select id="len"><option value="45">45s</option><option value="60" selected>60s</option><option value="90">90s</option></select></label></div>
+  <div class="row"><button class="go big" id="go">Start Fishbowl</button></div><p class="note" id="msg"></p>`);
+  $("f").onsubmit = e => { e.preventDefault(); const v = $("slip").value.trim().slice(0,60); if (!v) return;
+    S.custom.push(v); save(); sfx.ding(); const n = $("n").value, len = $("len").value; fishSetup(); $("n").value = n; $("len").value = len; $("slip").focus(); };
+  $("peek").onclick = () => { const i = $("slip"); i.type = i.type==="password" ? "text" : "password"; $("peek").textContent = i.type==="password" ? "Show" : "Hide"; };
+  if ($("clear")) $("clear").onclick = () => { S.custom = []; save(); fishSetup(); };
+  $("go").onclick = () => {
+    const bank = shuffle(DATA.words.flatMap(c => c.items)).slice(0, +$("n").value);
+    const all = [...bank, ...S.custom];
+    if (all.length < 5) { $("msg").textContent = "Put at least 5 slips in the bowl."; return; }
+    F = {all, bowl: shuffle(all), round:0, len:+$("len").value, side:"A", idx:{A:0,B:0}, pts:{A:0,B:0}, carry:0};
+    fishIntro();
+  };
+}
+function fishIntro(){
+  live = true;
+  const r = ROUNDS[F.round];
+  screen(`<div class="steps">${ROUNDS.map((x,i)=>`<span class="${i===F.round?"now":""}">${i+1}. ${x.name}</span>`).join("")}</div><h1>${r.name}</h1><div class="card"><p>${r.rule}</p><p class="dim">${F.all.length} slips in the bowl</p></div>
+  <div class="row"><button class="go big" id="go">Continue</button></div>`);
+  say(`Round ${F.round+1}. ${r.name}. ${r.rule}`);
+  $("go").onclick = fishReady;
+}
+const giver = () => { const t = team(F.side); return t[F.idx[F.side] % t.length]; };
+function fishReady(){
+  const p = giver(), secs = F.carry || F.len;
+  screen(`<p class="dim">${ROUNDS[F.round].name} · ${F.bowl.length} slips left · <span class="A">A ${F.pts.A}</span> – <span class="B">B ${F.pts.B}</span></p>
+  <h2 class="${F.side}">${tName(F.side)}'s turn</h2><div class="prompt">${esc(p.name)} gives clues</div>
+  <p>${ROUNDS[F.round].rule}</p><p class="note">Turn the screen so only ${esc(p.name)} can see it. ${secs} seconds.</p>
+  <div class="row"><button class="go big" id="go">I'm ready</button></div>`);
+  side({team:F.side, force:true});
+  say(`${p.name}, you're up for ${tName(F.side)}.`);
+  $("go").onclick = () => fishTurn(secs);
+}
+function fishTurn(secs){
+  F.carry = 0;
+  screen(`<div id="stage"></div>`);
+  countdown("GO!", () => {
+    screen(`<div class="timer" id="clock">${secs}</div><div class="slip"><div class="prompt" id="word"></div></div>
+    <div class="actions"><button class="bad" id="skip">↷ Skip</button><button class="go" id="got">✓ Got it</button></div>
+    <div class="row"><button id="pause">⏸ Pause</button><button id="undo" disabled>Undo last</button></div>
+    <p class="dim" id="tally"></p><p class="dim">Keys: Space = got it, S = skip</p>`);
+    const turn = F.side, won = [];
+    side({team:turn, force:true});
+    const draw = () => { $("word").textContent = F.bowl[0]; $("tally").textContent = `${won.length} this turn · ${F.bowl.length} left in the bowl`; $("undo").disabled = !won.length; };
+    const clock = startTimer(secs, () => { F.bowl = shuffle(F.bowl); fishEndTurn(won.length); });
+    const got = () => { if (clock.paused()) return; won.push(F.bowl.shift()); F.pts[turn]++; S.teamScore[turn]++; save(); sfx.ding();
+      if (!F.bowl.length) return fishRoundDone(clock.left()); draw(); };
+    const skip = () => { if (clock.paused()) return; F.bowl.push(F.bowl.shift()); sfx.skip(); draw(); };
+    $("got").onclick = got; $("skip").onclick = skip;
+    $("undo").onclick = () => { F.bowl.unshift(won.pop()); F.pts[turn]--; S.teamScore[turn]--; save(); draw(); };
+    keys = e => { if (e.code === "Space") { e.preventDefault(); got(); } else if (e.code === "KeyS") skip(); };
+    draw();
+  });
+}
+function nextGiver(){ F.idx[F.side]++; F.side = F.side === "A" ? "B" : "A"; }
+function fishEndTurn(n){
+  screen(`<h1>Time's up!</h1><div class="prompt">+${n} for ${tName(F.side)}</div><p class="dim">${F.bowl.length} slips left</p>
+  <div class="row"><button class="primary big" id="go">Next team</button></div>`);
+  nextGiver(); $("go").onclick = fishReady;
+}
+function fishRoundDone(left){
+  sfx.fanfare(); say("The bowl is empty!");
+  const last = F.round === 2;
+  /* With 5+ seconds left, the same clue giver continues into the next round. */
+  const keep = !last && left >= 5;
+  if (!last) { F.round++; F.bowl = shuffle(F.all); if (keep) F.carry = left; else nextGiver(); }
+  if (last) return fishOver();
+  screen(`<h1>Bowl empty!</h1><div class="prompt"><span class="A">A ${F.pts.A}</span> – <span class="B">${F.pts.B} B</span></div>
+  <p>${keep ? esc(giver().name)+" keeps the "+left+" seconds left over." : "The other team starts the next round."}</p>
+  <div class="row"><button class="primary big" id="go">Refill the bowl</button></div>`);
+  $("go").onclick = fishIntro;
+}
+function fishOver(){
+  live = false;
+  const {A,B} = F.pts, msg = A===B ? "It's a tie!" : tName(A>B?"A":"B") + " wins!";
+  screen(`<h1>Fishbowl finished</h1><div class="prompt">${msg}</div><h2><span class="A">A ${A}</span> – <span class="B">${B} B</span></h2>
+  <div class="row"><button class="primary" id="s">Scoreboard</button><button id="h">Games</button></div>`);
+  say(msg); sfx.fanfare(); confetti(); $("s").onclick = scores; $("h").onclick = hub;
+}
+
+/* ---------- Pictionary ---------- */
+let P = {used:new Set(), turn:0};
+let picLevel = new Set([0,1,2]);
+function picMenu(){
+  if (S.mode === "teams" && needTeams("✏️ Pictionary")) return;
+  screen(`<h1>✏️ Pictionary</h1><p>Grab paper or a whiteboard. Only the drawer sees the word.</p>
+  <div class="row">${DATA.words.map((c,i)=>`<button data-c="${i}" class="${picLevel.has(i)?"sel":""}">${esc(c.name)}</button>`).join("")}</div>
+  <div class="row"><button class="go big" id="go">Start</button></div>`);
+  on("[data-c]", el => { el.classList.toggle("sel"); $("go").disabled = !app.querySelector("[data-c].sel"); });
+  $("go").onclick = () => { picLevel = new Set([...app.querySelectorAll("[data-c].sel")].map(el => +el.dataset.c)); picTurn(); };
+}
+function picDrawer(){
+  if (S.mode === "solo") return S.players[P.turn % S.players.length];
+  const t = team(P.turn % 2 ? "B" : "A"); return t[Math.floor(P.turn/2) % t.length];
+}
+function picWord(){
+  const pool = [...picLevel].flatMap(i => DATA.words[i].items);
+  let left = pool.filter(w => !P.used.has(w));
+  if (!left.length) { pool.forEach(w => P.used.delete(w)); left = pool; }
+  const w = left[Math.floor(Math.random()*left.length)]; P.used.add(w); return w;
+}
+function picTurn(){
+  live = true;
+  const d = picDrawer(), word = picWord();
+  const who = S.mode === "teams" ? `${tName(d.team)} draws` : "Everyone else guesses";
+  screen(`<p class="dim">${who}</p><div class="prompt">${pname(d)} is drawing</div><p class="note">Everyone else, look away!</p>
+  <div class="row"><button class="primary big" id="reveal">👁 Tap to reveal</button></div><button id="end">End game</button>`);
+  side(d);
+  say(`${d.name}, you're drawing. Everyone else, look away.`);
+  $("end").onclick = scores;
+  $("reveal").onclick = () => {
+    screen(`<p class="dim">Your word</p><div class="prompt">${esc(word)}</div>
+    <div class="row"><button class="go big" id="go">Hide it and start 60s</button><button id="swap">Different word</button></div>`);
+    $("swap").onclick = () => { const w = picWord(); picShow(d, w); };
+    $("go").onclick = () => picDraw(d, word);
+  };
+}
+function picShow(d, word){
+  screen(`<p class="dim">Your word</p><div class="prompt">${esc(word)}</div><div class="row"><button class="go big" id="go">Hide it and start 60s</button></div>`);
+  $("go").onclick = () => picDraw(d, word);
+}
+function picDraw(d, word){
+  screen(`<h2>${pname(d)} is drawing</h2><div class="timer" id="clock">60</div><div class="prompt" id="word">🤫</div>
+  <div class="row"><button class="go big" id="got">✓ Guessed it</button><button id="pause">⏸ Pause</button><button id="peek">Drawer: hold to peek</button></div>`);
+  const peek = $("peek"), show = v => $("word") && ($("word").textContent = v ? word : "🤫");
+  peek.onpointerdown = () => show(true);
+  peek.onpointerup = peek.onpointerleave = peek.onpointercancel = () => show(false);
+  $("got").onclick = () => picResult(d, word, true);
+  startTimer(60, () => picResult(d, word, false));
+}
+function picResult(d, word, guessed){
+  const solo = S.mode === "solo", other = d.team === "A" ? "B" : "A";
+  let options;
+  if (solo) options = S.players.map((p,i) => p===d ? "" : `<button data-p="${i}">${pname(p)}</button>`).join("");
+  else options = guessed ? `<button class="go big" data-t="${d.team}">+1 ${tName(d.team)}</button>` : `<button class="big" data-t="${other}">${tName(other)} stole it (+1)</button>`;
+  screen(`<h1>${guessed ? "Guessed!" : "Time's up!"}</h1><p class="dim">The word was</p><div class="prompt">${esc(word)}</div>
+  ${solo ? "<h2>Who guessed it? They and the drawer each get a point.</h2>" : ""}
+  <div class="row">${options}</div><div class="row"><button id="none">No points</button></div>`);
+  if (guessed) { confetti(); sfx.fanfare(); say("Got it! " + word); }
+  const next = () => { P.turn++; picTurn(); };
+  on("[data-t]", el => { S.teamScore[el.dataset.t]++; save(); sfx.ding(); next(); });
+  on("[data-p]", el => { S.players[+el.dataset.p].score++; d.score++; save(); sfx.ding(); next(); });
+  $("none").onclick = next;
+}
+
+/* ---------- Two Truths and a Lie ---------- */
+let T = {order:[], i:0};
+function ttlMenu(){
+  screen(`<h1>🕵️ Two Truths and a Lie</h1><p>The hot seat thinks of two truths and one lie, numbered 1, 2, 3. The group grills them for 30 seconds, then votes with fingers.</p>
+  <div class="row"><button class="go big" id="go">Start</button></div>`);
+  $("go").onclick = () => { T = {order: shuffle(S.players), i:0}; ttlSeat(); };
+}
+function ttlSeat(){
+  live = true;
+  T.order = T.order.filter(p => S.players.includes(p));
+  if (T.i >= T.order.length) { T = {order: shuffle(S.players), i:0}; }
+  const p = T.order[T.i];
+  screen(`<p class="dim">Hot seat ${T.i+1} of ${T.order.length}</p><div class="prompt">${pname(p)}</div>
+  <p>Think of your three. Say them out loud as <b>1</b>, <b>2</b> and <b>3</b>, then start the clock.</p>
+  <div class="row"><button class="go big" id="go">Start interrogation</button><button id="skip">Skip player</button><button id="end">End game</button></div>`);
+  say(`${p.name}, you're in the hot seat. Tell us two truths and a lie.`);
+  $("skip").onclick = () => { T.i++; ttlSeat(); };
+  $("end").onclick = scores;
+  $("go").onclick = () => ttlGrill(p);
+}
+function ttlGrill(p){
+  screen(`<h2>Interrogate ${pname(p)}!</h2><div class="timer" id="clock">30</div><div class="row nums"><button disabled>1</button><button disabled>2</button><button disabled>3</button></div>
+  <div class="row"><button id="pause">⏸ Pause</button><button class="primary" id="vote">Vote now</button></div>`);
+  say("Interrogate!");
+  const go = () => {
+    screen(`<h2>Which one is the lie?</h2><p>Hold up 1, 2 or 3 fingers on the count of three.</p><div id="stage"></div>`);
+    countdown("VOTE!", () => ttlReveal(p));
+  };
+  $("vote").onclick = go;
+  startTimer(30, () => later(go, 1200));
+}
+function ttlReveal(p){
+  screen(`<h2>Keep those fingers up!</h2><p>${pname(p)}, tap the number of your lie.</p>
+  <div class="row nums">${[1,2,3].map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div>`);
+  on("[data-n]", el => ttlScore(p, +el.dataset.n));
+}
+function ttlScore(p, lie){
+  const others = S.players.filter(x => x !== p);
+  screen(`<div class="prompt">The lie was #${lie}</div><h2>Tap everyone who guessed right</h2><p class="dim">Each correct guesser gets 1 point. ${esc(p.name)} gets 1 for each person fooled.</p>
+  <div class="row">${others.map((x,i)=>`<button class="big" data-p="${i}">${pname(x)}</button>`).join("")}</div>
+  <div class="row"><button class="go big" id="ok">Award points</button></div>`);
+  say(`The lie was number ${lie}!`); sfx.fanfare();
+  const right = new Set();
+  on("[data-p]", el => { const i = +el.dataset.p; el.classList.toggle("sel"); right.has(i) ? right.delete(i) : right.add(i); });
+  $("ok").onclick = () => { right.forEach(i => others[i].score++); p.score += others.length - right.size; save(); sfx.ding(); T.i++; ttlSeat(); };
+}
+
+/* ---------- chrome ---------- */
+function toggles(){
+  $("bSound").innerHTML = (S.sound ? "🔊" : "🔇") + ' <span class="lbl">Sound</span>'; $("bSound").classList.toggle("off", !S.sound); $("bSound").setAttribute("aria-pressed", S.sound);
+  $("bVoice").innerHTML = "🗣 <span class=\"lbl\">Voice " + (S.voice ? "on" : "off") + "</span>"; $("bVoice").classList.toggle("off", !S.voice); $("bVoice").setAttribute("aria-pressed", S.voice);
+}
+$("bSound").onclick = () => { S.sound = !S.sound; save(); toggles(); sfx.ding(); };
+$("bVoice").onclick = () => { S.voice = !S.voice; save(); toggles(); if (S.voice) say("Voice on"); else if (window.speechSynthesis) speechSynthesis.cancel(); };
+let pending = null;
+function nav(to){
+  if (!live) return to();
+  pending = to; frozen = true; clockNow?.freeze(); window.speechSynthesis?.cancel(); $("leave").showModal();
+}
+$("leave").onclose = () => { frozen = false; clockNow?.thaw(); };
+$("stay").onclick = () => $("leave").close();
+$("go_leave").onclick = () => { $("leave").close(); live = false; pending(); };
+$("bHome").onclick = () => nav(hub); $("bScores").onclick = () => nav(scores); $("bSetup").onclick = () => nav(setup);
+window.addEventListener("beforeunload", e => { if (live) e.preventDefault(); });
+$("bFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+/* Drop focus after a click so Space cannot re-press the last button. */
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
+document.addEventListener("keydown", e => { if (frozen) return; if (keys && !e.repeat) keys(e); else if (keys && e.code === "Space") e.preventDefault(); });
+toggles(); setup();
+</script>
+</body>
+</html>
